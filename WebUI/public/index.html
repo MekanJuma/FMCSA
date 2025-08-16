@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FMCSA Data Viewer</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Custom CSS -->
+    <link href="styles.css" rel="stylesheet">
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay">
+        <div class="loading-content">
+            <div class="spinner-border text-primary mb-3" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <h5 class="text-primary mb-2">Initializing FMCSA Data Viewer</h5>
+            <p class="text-muted">Loading 2M+ motor carrier records...</p>
+        </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <div class="navbar-brand-container">
+                <div class="brand-icon">
+                    <i class="bi bi-truck-flatbed"></i>
+                </div>
+                <div class="brand-text">
+                    <h4 class="brand-title">FMCSA Data Viewer</h4>
+                    <p class="brand-subtitle">Motor Carrier Safety Analysis</p>
+                </div>
+            </div>
+            <div class="navbar-info">
+                <div class="info-badge">
+                    <i class="bi bi-database"></i>
+                    <span>2,082,006 Records</span>
+                </div>
+                <div class="info-badge">
+                    <i class="bi bi-calendar3"></i>
+                    <span>CSA 2010 - Jul 2025</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-container">
+        <!-- Stats Bar -->
+        <div class="stats-bar">
+            <div class="container-fluid">
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="stat-item">
+                            <i class="bi bi-database"></i>
+                            <div class="stat-content">
+                                <span class="stat-label">Total Records</span>
+                                <span class="stat-value" id="totalRecords">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-item">
+                            <i class="bi bi-search"></i>
+                            <div class="stat-content">
+                                <span class="stat-label">Found Results</span>
+                                <span class="stat-value" id="foundResults">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-item">
+                            <i class="bi bi-sort-down"></i>
+                            <div class="stat-content">
+                                <span class="stat-label">Sort By</span>
+                                <span class="stat-value" id="sortInfo">DOT # (Ascending)</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="stat-item">
+                            <i class="bi bi-clock"></i>
+                            <div class="stat-content">
+                                <span class="stat-label">Last Updated</span>
+                                <span class="stat-value" id="lastUpdated">Just now</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Export Progress Bar -->
+                <div id="exportProgress" class="export-progress d-none">
+                    <div class="export-progress-header">
+                        <span class="export-progress-title">
+                            <i class="bi bi-download"></i> Exporting Data...
+                        </span>
+                        <span class="export-progress-text" id="exportProgressText">Preparing export...</span>
+                    </div>
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                             id="exportProgressBar" 
+                             role="progressbar" 
+                             style="width: 0%">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters Section -->
+        <div class="filters-section">
+            <div class="container-fluid">
+                <div class="filters-header">
+                    <h5><i class="bi bi-funnel"></i> Advanced Filters</h5>
+                    <div class="filter-actions">
+                        <button class="btn btn-primary btn-sm" onclick="applyFilters()">
+                            <i class="bi bi-search"></i> Apply Filters
+                        </button>
+                        <button class="btn btn-outline-secondary btn-sm" onclick="clearFilters()">
+                            <i class="bi bi-x-circle"></i> Clear All
+                        </button>
+                        <button class="btn btn-success btn-sm" onclick="exportData()">
+                            <i class="bi bi-download"></i> Export
+                        </button>
+                    </div>
+                </div>
+                <div class="filters-grid">
+                    <div class="filter-group">
+                        <label for="dotFilter" class="filter-label">
+                            <i class="bi bi-hash"></i> DOT Number
+                        </label>
+                        <input type="text" class="form-control filter-input" id="dotFilter" placeholder="Enter DOT Number">
+                    </div>
+                    <div class="filter-group">
+                        <label for="companyFilter" class="filter-label">
+                            <i class="bi bi-building"></i> Company Name
+                        </label>
+                        <input type="text" class="form-control filter-input" id="companyFilter" placeholder="Search Legal Name or DBA">
+                    </div>
+                    <div class="filter-group">
+                        <label for="cityFilter" class="filter-label">
+                            <i class="bi bi-geo-alt"></i> City
+                        </label>
+                        <input type="text" class="form-control filter-input" id="cityFilter" placeholder="Search Physical or Mailing City">
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="bi bi-geo-alt"></i>
+                            State (Physical or Mailing)
+                        </label>
+                        <input type="text" class="filter-input" id="stateFilter" placeholder="Search Physical or Mailing State">
+                    </div>
+                    
+                    <div class="filter-group">
+                        <label class="filter-label">
+                            <i class="bi bi-truck"></i>
+                            Power Units
+                        </label>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <input type="number" class="filter-input" id="powerUnitsStartFilter" placeholder="Min" style="width: auto; min-width: 100px;">
+                            <span style="color: #6b7280; font-size: 0.875rem;">to</span>
+                            <input type="number" class="filter-input" id="powerUnitsEndFilter" placeholder="Max" style="width: auto; min-width: 100px;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Table -->
+        <div class="table-section">
+            <div class="container-fluid">
+                <div class="table-container">
+                    <table id="dataTable" class="table">
+                        <thead>
+                            <tr>
+                                <th data-sort="DOT_NUMBER" class="sortable">
+                                    <div class="th-content">
+                                        <span>DOT #</span>
+                                        <div class="th-actions">
+                                            <i class="bi bi-arrow-down-up"></i>
+                                            <i class="bi bi-question-circle help-text" data-field="DOT_NUMBER" title=""></i>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th data-sort="LEGAL_NAME" class="sortable">
+                                    <div class="th-content">
+                                        <span>L. Name</span>
+                                        <div class="th-actions">
+                                            <i class="bi bi-arrow-down-up"></i>
+                                            <i class="bi bi-question-circle help-text" data-field="LEGAL_NAME" title=""></i>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th data-sort="DBA_NAME" class="sortable">
+                                    <div class="th-content">
+                                        <span>D. Name</span>
+                                        <div class="th-actions">
+                                            <i class="bi bi-arrow-down-up"></i>
+                                            <i class="bi bi-question-circle help-text" data-field="DBA_NAME" title=""></i>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th data-sort="TELEPHONE" class="sortable contact-column">
+                                    <div class="th-content">
+                                        <span>Phone</span>
+                                        <div class="th-actions">
+                                            <i class="bi bi-arrow-down-up"></i>
+                                            <i class="bi bi-question-circle help-text" data-field="TELEPHONE" title=""></i>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th data-sort="FAX" class="sortable contact-column">
+                                    <div class="th-content">
+                                        <span>Fax</span>
+                                        <div class="th-actions">
+                                            <i class="bi bi-arrow-down-up"></i>
+                                            <i class="bi bi-question-circle help-text" data-field="FAX" title=""></i>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th data-sort="EMAIL_ADDRESS" class="sortable contact-column">
+                                    <div class="th-content">
+                                        <span>Email</span>
+                                        <div class="th-actions">
+                                            <i class="bi bi-arrow-down-up"></i>
+                                            <i class="bi bi-question-circle help-text" data-field="EMAIL_ADDRESS" title=""></i>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th data-sort="PHY_CITY" class="sortable contact-column">
+                                    <div class="th-content">
+                                        <span>P. Address</span>
+                                        <div class="th-actions">
+                                            <i class="bi bi-arrow-down-up"></i>
+                                            <i class="bi bi-question-circle help-text" data-field="PHY_CITY" title=""></i>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th data-sort="MAILING_CITY" class="sortable contact-column">
+                                    <div class="th-content">
+                                        <span>M. Address</span>
+                                        <div class="th-actions">
+                                            <i class="bi bi-arrow-down-up"></i>
+                                            <i class="bi bi-question-circle help-text" data-field="MAILING_CITY" title=""></i>
+                                        </div>
+                                    </div>
+                                </th>
+                                <th data-sort="NBR_POWER_UNIT" class="sortable">
+                                    <div class="th-content">
+                                        <span>Units</span>
+                                        <div class="th-actions">
+                                            <i class="bi bi-arrow-down-up"></i>
+                                            <i class="bi bi-question-circle help-text" data-field="NBR_POWER_UNIT" title=""></i>
+                                        </div>
+                                    </div>
+                                </th>
+
+                            </tr>
+                        </thead>
+                        <tbody id="tableBody">
+                            <!-- Data will be loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Loading Spinner -->
+                <div id="loadingSpinner" class="loading-spinner d-none">
+                    <div class="spinner-content">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2 text-muted">Loading more data...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer">
+        <!-- Toasts will be dynamically added here -->
+    </div>
+
+    <!-- Detail Modal -->
+    <div class="modal fade" id="detailModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-info-circle"></i> Carrier Details
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="modalBody">
+                    <!-- Details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
